@@ -34,7 +34,7 @@ abstract class IntegrasiTestCase extends TestCase
         }
         // Kosongkan data. TRUNCATE juga set semula AUTO_INCREMENT kepada 1.
         self::$db->exec('SET FOREIGN_KEY_CHECKS = 0');
-        foreach (['status_history', 'applications', 'users'] as $jadual) {
+        foreach (['cubaan_login', 'status_history', 'applications', 'users'] as $jadual) {
             self::$db->exec("TRUNCATE TABLE $jadual");
         }
         self::$db->exec('SET FOREIGN_KEY_CHECKS = 1');
@@ -64,7 +64,7 @@ abstract class IntegrasiTestCase extends TestCase
         // Bina semula jadual daripada database.sql, supaya ujian sentiasa guna skema terkini.
         // Baris CREATE DATABASE / USE dalam fail itu dibuang: ia menunjuk ke database sebenar.
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-        $pdo->exec('DROP TABLE IF EXISTS status_history, applications, users');
+        $pdo->exec('DROP TABLE IF EXISTS cubaan_login, status_history, applications, users');
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
         $sql = file_get_contents(__DIR__ . '/../../database.sql');
         $sql = preg_replace('/^\s*(CREATE DATABASE|USE)\b[^;]*;/mi', '', $sql);

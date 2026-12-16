@@ -59,6 +59,7 @@ Security was the main learning goal of this project. What is in place, and where
 | Changes through plain links | Status change, delete and logout accept POST only (405 otherwise), so a link or an `<img>` tag on another site cannot trigger them. | `kemaskini_status.php`, `padam.php`, `logout.php` |
 | Passwords | Stored with `password_hash()` (bcrypt, salted). Old hashes are upgraded on login with `password_needs_rehash()`. Passwords over 72 bytes are rejected instead of being silently cut by bcrypt. | `daftar.php`, `login.php` |
 | Account enumeration | Login shows the same message for an unknown email and a wrong password, and runs `password_verify()` against a dummy hash when the email does not exist, so response time does not reveal it either. | `login.php` |
+| Password guessing (brute force) | Failed logins are recorded per email and per IP. After 5 failures for one email, or 20 from one IP, within 15 minutes, login answers 429 with a `Retry-After` header and does not check the password at all (even a correct one). Unknown emails are limited the same way, so the limit does not reveal which accounts exist. The limit expires by itself instead of locking the account, so nobody can lock someone else out for good. Only `REMOTE_ADDR` is used for the IP; `X-Forwarded-For` is ignored because a client can fake it. | `had_login.php`, `login.php` |
 | Session fixation | `session_regenerate_id(true)` on login and register; `session.use_strict_mode` on. | `auth.php` |
 | Session cookie theft | Cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` when served over HTTPS. | `auth.php` |
 | IDOR (editing someone else's data) | Every query on `applications` includes `AND user_id = ?` with the logged-in user's id. Changing an id in the form or URL returns 404. | all data pages |
@@ -86,15 +87,16 @@ A fresh install from `database.sql` does not need them.
 |---|---|
 | `migrasi/001_kategori.sql` | `applications.kategori` (internship category) |
 | `migrasi/002_jenis_syarikat.sql` | `applications.jenis_syarikat` (company type) |
+| `migrasi/003_cubaan_login.sql` | `cubaan_login` table (login rate limiting). Login fails without it. |
 
 ## Running the tests
 
-There are two test suites (85 tests in total):
+There are two test suites (93 tests in total):
 
 | Suite | What it checks | Needs |
 |---|---|---|
 | **Unit** (50) | Form validation (`javascript:` links, impossible dates, fake categories), HTML escaping, date formatting, and that the PHP lists stay in sync with `database.sql` and `style.css` | Nothing |
-| **Integrasi** (35) | The real app over HTTP: login and registration, session ID change on login, cookie flags, CSRF on every POST form, IDOR (user B cannot view, edit, change or delete user A's data), status history, cascade delete, POST-only actions | MySQL and `config.php` |
+| **Integrasi** (43) | The real app over HTTP: login and registration, login rate limiting (including expiry, simulated by moving stored timestamps back), session ID change on login, cookie flags, CSRF on every POST form, IDOR (user B cannot view, edit, change or delete user A's data), status history, cascade delete, POST-only actions | MySQL and `config.php` |
 
 ```
 composer install                          # once: installs PHPUnit into vendor/
@@ -103,7 +105,7 @@ vendor/bin/phpunit --testsuite Unit       # fast, no database
 ```
 
 ```
-OK (85 tests, 275 assertions)
+OK (93 tests, 394 assertions)
 ```
 
 The integration suite starts a temporary PHP server on `127.0.0.1:8099` and uses a **separate database,
@@ -112,7 +114,7 @@ it refuses to run against any database whose name does not end in `_test`. If My
 available, the integration tests are skipped instead of failing.
 
 To check that the tests really catch problems, security code was broken on purpose (removing the CSRF check,
-removing `AND user_id = ?`, removing `session_regenerate_id()`, turning off `HttpOnly`, and more): every
+removing `AND user_id = ?`, removing `session_regenerate_id()`, turning off `HttpOnly`, skipping the login rate limit, and more): every
 change made at least one test fail.
 
 A GitHub Actions workflow (`.github/workflows/tests.yml`) runs the unit tests on PHP 8.0, 8.1, 8.2 and 8.3
@@ -131,6 +133,7 @@ intern-tracker/
 ├── kemaskini_status.php   POST: change status, write status_history
 ├── padam.php              POST: delete an application (history is removed by ON DELETE CASCADE)
 ├── login.php              Log in
+├── had_login.php          Login rate limiting (failed attempts per email and per IP)
 ├── daftar.php             Register
 ├── logout.php             POST: log out
 ├── auth.php               Session setup, login guard, CSRF helpers
@@ -157,12 +160,15 @@ intern-tracker/
   same way, with its values in `JENIS_SYARIKAT`.
 - `status_history`: one row per status change (`status_lama` → `status_baru`, with a timestamp).
   The first row of each application has `status_lama = NULL`.
+- `cubaan_login`: failed login attempts (email, IP, time) for rate limiting. Rows older than a day are
+  deleted automatically.
 
 ## Known limitations
 
 These are deliberate scope limits for now, not hidden problems:
 
-- **No login rate limiting.** Repeated password guesses are not slowed down or locked out.
+- **Rate limiting assumes no proxy.** If the app is put behind a reverse proxy or CDN, every request
+  shows the proxy's IP, so the per-IP limit must be changed to read the real client address.
 - **No password reset.** There is no email sending in the project.
 - **The status list is defined twice**: as an `ENUM` in `database.sql` and as the `STATUS` constant in
   `asas.php`. A test fails if the two ever differ, but adding a status still means changing both.
@@ -173,5 +179,6 @@ These are deliberate scope limits for now, not hidden problems:
 - Writing safe dynamic SQL (search and filter) without string-building user input into queries.
 - Why data-changing actions must be POST, and how CSRF tokens complete that protection.
 - Using transactions so that two related writes succeed or fail together.
+- Rate limiting logins with a time window instead of a permanent lockout, and why that matters.
 - Conditional aggregation (`SUM(condition)`) to compute several counts in one query.
 - Progressive enhancement: build the page to work with plain HTML forms first, then add JavaScript.
