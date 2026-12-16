@@ -89,21 +89,35 @@ A fresh install from `database.sql` does not need them.
 
 ## Running the tests
 
-The tests cover the parts that do not need a database: form validation (including `javascript:` links,
-impossible dates and fake categories), HTML escaping, date formatting, and checks that the PHP lists stay
-in sync with `database.sql` and `style.css`.
+There are two test suites (85 tests in total):
+
+| Suite | What it checks | Needs |
+|---|---|---|
+| **Unit** (50) | Form validation (`javascript:` links, impossible dates, fake categories), HTML escaping, date formatting, and that the PHP lists stay in sync with `database.sql` and `style.css` | Nothing |
+| **Integrasi** (35) | The real app over HTTP: login and registration, session ID change on login, cookie flags, CSRF on every POST form, IDOR (user B cannot view, edit, change or delete user A's data), status history, cascade delete, POST-only actions | MySQL and `config.php` |
 
 ```
-composer install          # once: installs PHPUnit into vendor/
-vendor/bin/phpunit        # run all tests
+composer install                          # once: installs PHPUnit into vendor/
+vendor/bin/phpunit                        # run everything
+vendor/bin/phpunit --testsuite Unit       # fast, no database
 ```
 
 ```
-OK (50 tests, 113 assertions)
+OK (85 tests, 275 assertions)
 ```
 
-A GitHub Actions workflow (`.github/workflows/tests.yml`) runs the same tests on PHP 8.0, 8.1, 8.2 and 8.3.
-It is currently started manually from the Actions tab.
+The integration suite starts a temporary PHP server on `127.0.0.1:8099` and uses a **separate database,
+`intern_tracker_test`**, which it creates from `database.sql` and empties before every test. As a safeguard
+it refuses to run against any database whose name does not end in `_test`. If MySQL or `config.php` is not
+available, the integration tests are skipped instead of failing.
+
+To check that the tests really catch problems, security code was broken on purpose (removing the CSRF check,
+removing `AND user_id = ?`, removing `session_regenerate_id()`, turning off `HttpOnly`, and more): every
+change made at least one test fail.
+
+A GitHub Actions workflow (`.github/workflows/tests.yml`) runs the unit tests on PHP 8.0, 8.1, 8.2 and 8.3
+(the integration tests are skipped there because it has no MySQL). It is currently started manually from
+the Actions tab.
 
 ## Project structure
 
@@ -126,7 +140,7 @@ intern-tracker/
 ├── style.css              All styles (light and dark themes)
 ├── app.js                 Theme toggle, auto-submit, delete confirmation
 ├── database.sql           Database schema (for a fresh install)
-├── tests/                 PHPUnit tests (validation, escaping, formatting, schema checks)
+├── tests/                 PHPUnit unit tests; tests/Integrasi/ has the HTTP + database tests
 ├── phpunit.xml            PHPUnit settings
 ├── composer.json          Dev dependency: PHPUnit
 ├── migrasi/               Upgrade scripts for an existing database
@@ -152,8 +166,7 @@ These are deliberate scope limits for now, not hidden problems:
 - **No password reset.** There is no email sending in the project.
 - **The status list is defined twice**: as an `ENUM` in `database.sql` and as the `STATUS` constant in
   `asas.php`. A test fails if the two ever differ, but adding a status still means changing both.
-- **Tests cover pure functions only.** Login, CSRF and ownership checks (IDOR) were tested with scripted
-  HTTP requests during development, but are not yet automated; that needs a separate test database.
+- **No browser tests.** JavaScript behaviour (theme toggle, auto-submit, delete confirmation) is checked by hand.
 
 ## What I learned
 

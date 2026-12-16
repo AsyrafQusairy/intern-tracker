@@ -7,8 +7,14 @@
          failOnWarning="true"
          failOnRisky="true">
     <testsuites>
+        <!-- Pantas, tiada database. Jalankan sahaja kumpulan ini dengan pilihan testsuite Unit -->
         <testsuite name="Unit">
             <directory>tests</directory>
+            <exclude>tests/Integrasi</exclude>
+        </testsuite>
+        <!-- Guna MySQL (database intern_tracker_test) dan pelayan PHP sementara -->
+        <testsuite name="Integrasi">
+            <directory>tests/Integrasi</directory>
         </testsuite>
     </testsuites>
 </phpunit>
