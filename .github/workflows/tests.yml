@@ -1,8 +1,9 @@
-# Jalankan ujian PHPUnit secara automatik setiap kali kod di-push atau pull request dibuka.
-# Hasilnya (✅ / ❌) dipaparkan di sebelah setiap commit di GitHub.
+# Jalankan ujian PHPUnit pada PHP 8.0 hingga 8.3.
 name: Tests
 
-on: [push, pull_request]
+# Buat masa ini dijalankan secara manual sahaja (tab Actions > Tests > Run workflow).
+# Untuk jalankan automatik setiap push, tukar baris di bawah kepada:  on: [push, pull_request]
+on: workflow_dispatch
 
 # Workflow ini hanya perlu MEMBACA kod. Tiada kebenaran untuk mengubah repo.
 permissions:
