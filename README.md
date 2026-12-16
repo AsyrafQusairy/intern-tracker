@@ -1,0 +1,140 @@
+# Intern Tracker
+
+A small web app for tracking internship applications on a Kanban board, from "not applied yet" to "offer".
+Built with plain PHP and MySQL, without a framework, so every part of the request cycle, the SQL and
+the security controls is written and explained by hand.
+
+> The interface is in Bahasa Melayu (for example *Belum apply* = not applied yet, *Tambah* = add).
+> The code comments are in Bahasa Melayu as well.
+
+![Kanban board with summary cards, categories and company types](docs/screenshots/papan.png)
+
+## Features
+
+- **Kanban board** with one column per stage: *Belum apply*, *Dah apply*, *Interview*, *Offer*, *Reject*.
+- **Change status from the card.** Every change is also written to a `status_history` table, inside a
+  transaction, so the history and the application never disagree.
+- **Deadline and follow-up reminders.** Cards show "closes in N days" before you apply, and a follow-up
+  reminder 7 days after you apply.
+- **Edit an application** (company, role, link, dates, status). A status change made here is written to
+  `status_history` as well.
+- **Internship categories** (Software Engineering, Data Analytics, Data Science / AI, Cybersecurity, and more).
+  Inside each status column, cards are grouped by category in a fixed order, newest first within a category.
+- **Company type** (GLC, MNC, SME, Startup, Government / agency, Other), shown as a small badge on each card.
+- **Search and filter** by company or role, by status, by category (including "no category"), and by company type.
+- **Summary cards**: total applications, how many were sent, how many need action now, and the interview rate.
+- **Accounts.** Register, log in and log out; each user sees only their own applications.
+- **Light and dark mode**, saved in the browser. The layout is responsive down to phone width.
+- **Works without JavaScript.** JS only adds conveniences (auto-submit on status change, the theme
+  toggle, the delete confirmation).
+
+| Dark mode, filtered by category | Phone |
+|---|---|
+| ![Dark mode filtered by category](docs/screenshots/papan-gelap.png) | <img src="docs/screenshots/telefon.png" alt="Phone layout" width="260"> |
+
+| Log in | Add an application |
+|---|---|
+| ![Log in page](docs/screenshots/log-masuk.png) | ![Add application form](docs/screenshots/tambah.png) |
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Backend | PHP 8 (no framework), PDO |
+| Database | MySQL / MariaDB (XAMPP) |
+| Frontend | HTML, CSS (custom properties, grid), vanilla JavaScript |
+| Auth | PHP sessions, `password_hash()` / `password_verify()` |
+
+## Security
+
+Security was the main learning goal of this project. What is in place, and where:
+
+| Risk | How it is handled | Where |
+|---|---|---|
+| SQL injection | All queries use PDO prepared statements with `?` placeholders. Real prepares (`ATTR_EMULATE_PREPARES = false`). In the search query only fixed SQL fragments are concatenated; user input always goes through parameters. `LIKE` wildcards in search input are escaped. | `db.php`, `index.php` |
+| XSS | Every value printed into HTML goes through `e()`, a wrapper around `htmlspecialchars(..., ENT_QUOTES)`. | `db.php`, all pages |
+| CSRF | Every POST form carries a random 64-character token stored in the session, checked with `hash_equals()`. A missing or wrong token returns 403. Logout is protected too. | `auth.php` |
+| Changes through plain links | Status change, delete and logout accept POST only (405 otherwise), so a link or an `<img>` tag on another site cannot trigger them. | `kemaskini_status.php`, `padam.php`, `logout.php` |
+| Passwords | Stored with `password_hash()` (bcrypt, salted). Old hashes are upgraded on login with `password_needs_rehash()`. Passwords over 72 bytes are rejected instead of being silently cut by bcrypt. | `daftar.php`, `login.php` |
+| Account enumeration | Login shows the same message for an unknown email and a wrong password, and runs `password_verify()` against a dummy hash when the email does not exist, so response time does not reveal it either. | `login.php` |
+| Session fixation | `session_regenerate_id(true)` on login and register; `session.use_strict_mode` on. | `auth.php` |
+| Session cookie theft | Cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` when served over HTTPS. | `auth.php` |
+| IDOR (editing someone else's data) | Every query on `applications` includes `AND user_id = ?` with the logged-in user's id. Changing an id in the form or URL returns 404. | all data pages |
+| Race conditions | Status change reads the row with `SELECT ... FOR UPDATE` inside a transaction. | `kemaskini_status.php`, `edit.php` |
+| Invalid input | One shared validation function for add and edit: required company, `http(s)://` links only (blocks `javascript:` links), real calendar dates, length limits. | `permohonan.php` |
+| Leaked credentials | Database settings live in `config.php`, which is in `.gitignore`. `config.example.php` is the template. | `.gitignore` |
+
+## Running it locally (XAMPP)
+
+1. Install [XAMPP](https://www.apachefriends.org/) with PHP 8.0 or newer, and start **Apache** and **MySQL**.
+2. Put this folder in `C:\xampp\htdocs\intern-tracker` (or your system's `htdocs`).
+3. Create the database: open phpMyAdmin (`http://localhost/phpmyadmin`), go to **Import**, and import
+   `database.sql`. This creates the `intern_tracker` database and its three tables.
+4. Copy `config.example.php` to `config.php` and fill in your MySQL details.
+   The example already matches a default XAMPP install (`root`, empty password).
+5. Open `http://localhost/intern-tracker/`, click **Daftar** (register), and create an account.
+
+### Upgrading an existing database
+
+If you created the database before a feature was added, run the files in `migrasi/` once, in order,
+from phpMyAdmin (select `intern_tracker` → **SQL** tab → paste → **Go**). Existing data is kept.
+A fresh install from `database.sql` does not need them.
+
+| File | Adds |
+|---|---|
+| `migrasi/001_kategori.sql` | `applications.kategori` (internship category) |
+| `migrasi/002_jenis_syarikat.sql` | `applications.jenis_syarikat` (company type) |
+
+## Project structure
+
+```
+intern-tracker/
+├── index.php              Kanban board, search/filter and summary cards
+├── tambah.php             Add application form (insert + first history row, in one transaction)
+├── edit.php               Edit an application (update + history row if the status changed)
+├── permohonan.php         Shared form helpers: read and validate application input
+├── borang_permohonan.php  Shared form HTML used by tambah.php and edit.php
+├── kemaskini_status.php   POST: change status, write status_history
+├── padam.php              POST: delete an application (history is removed by ON DELETE CASCADE)
+├── login.php              Log in
+├── daftar.php             Register
+├── logout.php             POST: log out
+├── auth.php               Session setup, login guard, CSRF helpers
+├── db.php                 PDO connection, status list, e() escaping helper
+├── nav.php                Shared header and SVG icons
+├── style.css              All styles (light and dark themes)
+├── app.js                 Theme toggle, auto-submit, delete confirmation
+├── database.sql           Database schema (for a fresh install)
+├── migrasi/               Upgrade scripts for an existing database
+├── config.example.php     Template for config.php (config.php is not committed)
+└── docs/screenshots/      Images used in this README
+```
+
+## Database
+
+- `users`: `email` (unique) and `password_hash`.
+- `applications`: one row per application, owned by a user (`ON DELETE CASCADE`). `kategori` is a
+  nullable `VARCHAR`; the allowed values live only in the `KATEGORI` constant in `db.php`, so adding a
+  category is a one-line change with no database migration. `jenis_syarikat` (company type) works the
+  same way, with its values in `JENIS_SYARIKAT`.
+- `status_history`: one row per status change (`status_lama` → `status_baru`, with a timestamp).
+  The first row of each application has `status_lama = NULL`.
+
+## Known limitations
+
+These are deliberate scope limits for now, not hidden problems:
+
+- **No login rate limiting.** Repeated password guesses are not slowed down or locked out.
+- **No password reset.** There is no email sending in the project.
+- **The status list is defined twice**: as an `ENUM` in `database.sql` and as the `STATUS` constant in `db.php`.
+  Adding a status means changing both.
+- **Status history is recorded but not shown yet.** A per-application timeline would be the natural next feature.
+- **No automated tests.** Features were checked by hand and with scripted HTTP requests during development.
+
+## What I learned
+
+- Writing safe dynamic SQL (search and filter) without string-building user input into queries.
+- Why data-changing actions must be POST, and how CSRF tokens complete that protection.
+- Using transactions so that two related writes succeed or fail together.
+- Conditional aggregation (`SUM(condition)`) to compute several counts in one query.
+- Progressive enhancement: build the page to work with plain HTML forms first, then add JavaScript.

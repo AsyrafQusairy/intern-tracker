@@ -1,0 +1,360 @@
+/* =========================================================
+   Intern Tracker — gaya utama (satu fail untuk semua halaman)
+   Identiti: papan Kanban ungu. Setiap lajur = satu peringkat permohonan.
+
+   NOTA BELAJAR
+   - CSS = "rupa" laman. HTML menyatakan APA yang ada, CSS menyatakan BAGAIMANA ia kelihatan.
+   - `var(--pen)` membaca pembolehubah warna. Semua warna ditakrif di bahagian 1 & 2,
+     jadi untuk menukar warna, ubah di situ sahaja.
+   - Mod gelap: app.js meletakkan <html data-theme="dark">, lalu bahagian 2 menukar nilai pembolehubah.
+   - Warna status: kelas .s-dah-apply (dan lain-lain) menetapkan --c. Lajur, titik dan
+     lencana semuanya membaca --c, jadi satu kelas mewarnakan semuanya.
+   - Cari bahagian dengan Ctrl+F, contoh: "== 8".
+
+   DAFTAR KANDUNGAN
+    1. Warna (mod siang)        7. Kad permohonan
+    2. Warna (mod gelap)        8. Cip tarikh
+    3. Asas                     9. Borang, butang, mesej
+    4. Header                  10. Butang tukar tema
+    5. Tajuk halaman           11. Pengguna yang mahu kurang animasi
+    6. Papan & lajur
+   ========================================================= */
+
+/* == 1. WARNA (MOD SIANG) == */
+:root {
+  --ink: #1d1530;
+  --ink-soft: #615a75;
+  --line: #e4dff0;
+  --surface: #f6f4fb;
+  --card: #ffffff;
+  --lajur-bg: #eeeaf7;
+  --pen: #6b3fc4;            /* ungu utama: butang, pautan, fokus */
+  --pen-dark: #4e2a96;
+  --pen-soft: #f1ebfb;
+  --btn: #6b3fc4; --btn-hover: #5a32ab;
+
+  /* Warna setiap status */
+  --st-belum: #7a7290;
+  --st-dah: #2f6fd0;
+  --st-interview: #6b3fc4;
+  --st-offer: #1f8a5b;
+  --st-reject: #c0394b;
+
+  --warn-ink: #7a4f00; --warn-bg: #fff4dc; --warn-line: rgb(200 140 20 / .35);
+  --bad-ink: #a32a3b;  --bad-bg: #fde9ec;  --bad-line: rgb(192 57 75 / .3);
+
+  --shadow: 0 1px 2px rgb(40 20 80 / .06), 0 4px 12px -6px rgb(40 20 80 / .12);
+  --font: system-ui, "Segoe UI", Roboto, -apple-system, sans-serif;
+  --font-tajuk: "Bricolage Grotesque", var(--font);
+  color-scheme: light;
+}
+
+/* == 2. WARNA (MOD GELAP) == */
+[data-theme="dark"] {
+  --ink: #ece8f6;
+  --ink-soft: #a69dbd;
+  --line: #2e2545;
+  --surface: #120d1f;
+  --card: #1c1530;
+  --lajur-bg: #171126;
+  --pen: #b69cf5;
+  --pen-dark: #d4c4fa;
+  --pen-soft: rgb(182 156 245 / .14);
+  --btn: #7c4fd6; --btn-hover: #8d63e0;
+
+  --st-belum: #a69dbd;
+  --st-dah: #7fb0ff;
+  --st-interview: #b69cf5;
+  --st-offer: #5fd3a0;
+  --st-reject: #ff8597;
+
+  --warn-ink: #f3cd85; --warn-bg: rgb(240 180 70 / .12); --warn-line: rgb(240 180 70 / .3);
+  --bad-ink: #ff9aa9;  --bad-bg: rgb(255 133 151 / .12); --bad-line: rgb(255 133 151 / .3);
+
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 6px 16px -8px rgb(0 0 0 / .6);
+  color-scheme: dark;
+}
+
+/* Satu kelas status = satu nilai --c (dibaca oleh lajur, titik dan lencana) */
+.s-belum-apply { --c: var(--st-belum); }
+.s-dah-apply   { --c: var(--st-dah); }
+.s-interview   { --c: var(--st-interview); }
+.s-offer       { --c: var(--st-offer); }
+.s-reject      { --c: var(--st-reject); }
+
+/* == 3. ASAS == */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  font-family: var(--font); font-size: 16px; line-height: 1.5;
+  color: var(--ink); background: var(--surface);
+}
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; border-radius: 4px; }
+
+.icon { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+.icon-sm { width: 1rem; height: 1rem; }
+.muted { color: var(--ink-soft); }
+.nowrap { white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+.stack > * + * { margin-top: 1.25rem; }
+/* Token CSRF tersembunyi tidak kelihatan, jadi elemen selepasnya tidak perlu jarak atas */
+.stack > [type="hidden"] + * { margin-top: 0; }
+.row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+
+.main { max-width: 90rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+@media (min-width: 640px) { .main { padding: 2rem 1.5rem 3.5rem; } }
+
+/* == 4. HEADER == (rata, dengan garis bawah; logo kiri, tindakan kanan) */
+.topbar { border-bottom: 1px solid var(--line); background: var(--card); }
+.topbar-dalam {
+  max-width: 90rem; margin: 0 auto; padding: .75rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+@media (min-width: 640px) { .topbar-dalam { padding: .75rem 1.5rem; } }
+.logo { display: flex; align-items: center; gap: .6rem; font-family: var(--font-tajuk); font-weight: 800; font-size: 1.2rem; letter-spacing: -.02em; white-space: nowrap; }
+.logo-mark { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .5rem; background: var(--btn); color: #fff; }
+.logo-mark .icon { width: 1.15rem; height: 1.15rem; }
+.topbar-aksi { display: flex; align-items: center; gap: .5rem; }
+/* Telefon kecil: butang Tambah tunjuk ikon "+" sahaja; teks kekal untuk pembaca skrin */
+@media (max-width: 419px) {
+  .btn-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .topbar .btn { padding: .6rem .7rem; }
+}
+
+/* Email pengguna yang sedang login (disorok di telefon supaya header muat satu baris) */
+.pengguna {
+  max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .875rem; color: var(--ink-soft);
+}
+@media (max-width: 639px) { .pengguna { display: none; } }
+
+/* == 5. TAJUK HALAMAN == */
+.page-head { margin-bottom: 1.5rem; }
+.page-head h1 { font-family: var(--font-tajuk); font-weight: 800; font-size: 1.875rem; letter-spacing: -.03em; line-height: 1.15; }
+@media (min-width: 640px) { .page-head h1 { font-size: 2.5rem; } }
+.page-head p { margin-top: .4rem; color: var(--ink-soft); }
+.balik { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: .75rem; font-size: .9rem; font-weight: 600; color: var(--pen); }
+.balik:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Teks untuk pembaca skrin sahaja (tidak kelihatan di skrin) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Ringkasan: 4 kad statistik (2 sebaris di telefon, 4 sebaris di skrin lebar) */
+.ringkasan { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 1.5rem; }
+@media (min-width: 900px) { .ringkasan { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat {
+  padding: 1rem 1.1rem; background: var(--card);
+  border: 1px solid var(--line); border-radius: .8rem; box-shadow: var(--shadow);
+}
+.stat dt { font-size: .85rem; color: var(--ink-soft); }
+.stat dd { margin: 0; }
+.stat-nilai {
+  display: block; margin-top: .15rem; font-family: var(--font-tajuk);
+  font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1;
+}
+.stat-nota { display: block; margin-top: .2rem; font-size: .8rem; color: var(--ink-soft); }
+/* "Perlu tindakan" bila ada sesuatu yang mendesak: warna amaran yang sama dengan cip kuning */
+.stat.mendesak { background: var(--warn-bg); border-color: var(--warn-line); }
+.stat.mendesak dt, .stat.mendesak .stat-nilai, .stat.mendesak .stat-nota { color: var(--warn-ink); }
+
+/* Bar cari & tapis di atas papan */
+.bar-tapis { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.bar-tapis .input { margin-top: 0; }
+.bar-tapis select.input { width: auto; flex: 1 1 10rem; max-width: 14rem; cursor: pointer; }
+.cari-kotak { position: relative; flex: 1 1 16rem; max-width: 28rem; }
+.cari-kotak .icon {
+  position: absolute; left: .75rem; top: 50%; transform: translateY(-50%);
+  width: 1.05rem; height: 1.05rem; color: var(--ink-soft); pointer-events: none;
+}
+.cari-kotak .input { padding-left: 2.4rem; }
+/* Telefon: carian lebar penuh, kemudian dropdown + butang dua sebaris (grid 2 lajur) */
+@media (max-width: 639px) {
+  .bar-tapis { display: grid; grid-template-columns: 1fr 1fr; }
+  .bar-tapis .cari-kotak { grid-column: 1 / -1; max-width: none; }
+  .bar-tapis select.input { width: 100%; max-width: none; min-width: 0; }
+}
+.info-tapis { margin-bottom: 1rem; font-size: .9rem; color: var(--ink-soft); }
+.info-tapis a { margin-left: .25rem; font-weight: 700; color: var(--pen); }
+.info-tapis a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* == 6. PAPAN & LAJUR ==
+   Telefon: lajur disusun menegak.
+   Tablet: lajur sebaris, skrol ke kanan (snap pada setiap lajur).
+   Skrin lebar (≥1280px): kelima-lima lajur muat dalam satu skrin.
+   (Bawah 1280px, lajur terlalu sempit untuk nama syarikat + butang edit & padam.) */
+.papan { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) {
+  .papan {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 16rem;
+    overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; align-items: start;
+  }
+  .lajur { scroll-snap-align: start; }
+}
+@media (min-width: 1280px) {
+  .papan { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+}
+/* Status ditapis: hanya satu lajur, jadi beri ia lebar yang selesa */
+@media (min-width: 640px) {
+  .papan.satu-lajur { grid-auto-flow: row; grid-template-columns: minmax(0, 24rem); overflow: visible; }
+}
+
+.lajur {
+  background: var(--lajur-bg); border-radius: .9rem; padding: .75rem;
+  border-top: 3px solid var(--c);     /* jalur warna status */
+}
+.lajur-kepala { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .25rem .75rem; }
+.lajur-kepala h2 { display: flex; align-items: center; gap: .5rem; font-size: .95rem; font-weight: 700; }
+.titik { width: .6rem; height: .6rem; border-radius: 999px; background: var(--c); flex-shrink: 0; }
+.kiraan {
+  min-width: 1.6rem; padding: .05rem .5rem; border-radius: 999px; text-align: center;
+  font-size: .8rem; font-weight: 700; color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+/* minmax(0, 1fr): kad boleh mengecil mengikut lajur, tidak ditolak keluar oleh dropdown + butang */
+.lajur-isi { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); }
+.lajur-kosong {
+  padding: 1rem .5rem; text-align: center; font-size: .85rem; color: var(--ink-soft);
+  border: 1px dashed var(--line); border-radius: .6rem;
+}
+/* Reject dipudarkan supaya mata tertumpu pada permohonan yang masih aktif */
+.lajur.s-reject .kad { opacity: .7; }
+
+/* == 7. KAD PERMOHONAN == */
+.kad {
+  background: var(--card); border: 1px solid var(--line); border-radius: .65rem;
+  padding: .8rem .9rem; box-shadow: var(--shadow);
+}
+/* Baris atas kad: nama syarikat di kiri, butang edit & padam di kanan */
+.kad-atas { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+/* Butang edit + padam di penjuru kanan atas kad */
+.kad-tindakan { display: flex; flex-shrink: 0; gap: .1rem; margin: -.3rem -.4rem 0 0; }
+.btn-ikon {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 1.9rem; height: 1.9rem; border-radius: .45rem;
+  color: var(--ink-soft); transition: color .15s, background .15s;
+}
+.btn-ikon .icon { width: 1rem; height: 1rem; }
+.btn-ikon:hover, .btn-ikon:focus-visible { color: var(--bad-ink); background: var(--bad-bg); }
+.btn-ikon.edit:hover, .btn-ikon.edit:focus-visible { color: var(--pen); background: var(--pen-soft); }
+
+/* Label kategori di atas nama syarikat. "kosong" = belum dikategorikan (pudar, peringatan untuk edit) */
+.kad-label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .3rem; }
+.kad-kategori { min-width: 0; font-size: .75rem; font-weight: 700; color: var(--pen); }
+/* Jenis syarikat: lencana bergaris kecil, supaya tidak bersaing dengan label kategori */
+.kad-jenis {
+  flex-shrink: 0; padding: .05rem .4rem; border-radius: .3rem; white-space: nowrap;
+  font-size: .7rem; font-weight: 700; color: var(--ink-soft); border: 1px solid var(--line);
+}
+.kad-kategori.kosong { font-weight: 600; color: var(--ink-soft); opacity: .75; }
+.kad-syarikat { flex: 1; min-width: 0; }
+
+.kad-syarikat { font-family: var(--font-tajuk); font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; overflow-wrap: anywhere; }
+/* Ikon link luar duduk selepas perkataan terakhir, walaupun nama syarikat jadi dua baris */
+.kad-syarikat a .icon { display: inline-block; vertical-align: -.05em; margin-left: .3rem; width: .85rem; height: .85rem; color: var(--ink-soft); }
+.kad-syarikat a:hover { color: var(--pen); }
+.kad-syarikat a:hover .icon { color: var(--pen); }
+.kad-trek { margin-top: .15rem; font-size: .875rem; color: var(--ink-soft); }
+.kad-meta { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .65rem; }
+
+/* Borang tukar status di bawah kad */
+.kad-status {
+  display: flex; align-items: center; gap: .5rem;
+  margin-top: .75rem; padding-top: .65rem; border-top: 1px solid var(--line);
+}
+.kad-status-label { font-size: .78rem; color: var(--ink-soft); }
+.kad-pilih {
+  flex: 1; min-width: 0; padding: .3rem .5rem; font-size: .85rem; cursor: pointer;
+  border: 1px solid var(--line); border-radius: .45rem; background: var(--card);
+}
+.kad-pilih:hover { border-color: color-mix(in srgb, var(--pen) 40%, var(--line)); }
+.kad-simpan {
+  padding: .3rem .65rem; border-radius: .45rem; font-size: .8rem; font-weight: 700;
+  color: #fff; background: var(--btn);
+}
+.kad-simpan:hover { background: var(--btn-hover); }
+/* Bila JS berjalan (app.js letak kelas "js" pada <html>), butang Simpan disembunyikan
+   kerana borang dihantar terus. Ia muncul semula jika pengguna guna papan kekunci. */
+.js .kad-simpan { display: none; }
+.js .kad-status.tunjuk-simpan .kad-simpan { display: inline-block; }
+
+/* == 8. CIP TARIKH == (maklumat kecil di bawah kad) */
+.cip {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .5rem; border-radius: .4rem;
+  font-size: .78rem; font-weight: 600; color: var(--ink-soft); background: var(--surface);
+}
+.cip.amaran { color: var(--warn-ink); background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-line); }
+.cip.lewat  { color: var(--bad-ink);  background: var(--bad-bg);  box-shadow: inset 0 0 0 1px var(--bad-line); }
+
+/* == 9. BORANG, BUTANG, MESEJ == */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; box-shadow: var(--shadow); }
+.card.pad { padding: 1.25rem; }
+@media (min-width: 640px) { .card.pad { padding: 1.75rem; } }
+.card.narrow { max-width: 36rem; }
+.empty { padding: 3rem 1.5rem; text-align: center; }
+.empty h2 { font-family: var(--font-tajuk); font-size: 1.35rem; }
+.empty p { margin: .4rem 0 1.25rem; color: var(--ink-soft); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  padding: .6rem 1.1rem; border-radius: .6rem; font-weight: 700; color: #fff; background: var(--btn);
+  transition: background .15s;
+}
+.btn:hover { background: var(--btn-hover); }
+.btn-plain { padding: .5rem .75rem; color: var(--ink-soft); font-weight: 600; }
+.btn-plain:hover { color: var(--ink); }
+
+.label { display: block; font-weight: 700; font-size: .875rem; }
+.input {
+  display: block; width: 100%; margin-top: .375rem; padding: .65rem .85rem;
+  border: 1px solid var(--line); border-radius: .6rem; background: var(--card);
+  transition: border-color .15s, box-shadow .15s;
+}
+.input:hover { border-color: color-mix(in srgb, var(--pen) 40%, var(--line)); }
+.input:focus { outline: none; border-color: var(--pen); box-shadow: 0 0 0 4px var(--pen-soft); }
+
+.alert-ok {
+  margin-bottom: 1.25rem; padding: .6rem .8rem; border-radius: .5rem; font-size: .9rem;
+  color: var(--st-offer);
+  background: color-mix(in srgb, var(--st-offer) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-offer) 30%, transparent);
+}
+.alert-error {
+  padding: .6rem .8rem; border-radius: .5rem; font-size: .9rem;
+  color: var(--bad-ink); background: var(--bad-bg); box-shadow: inset 0 0 0 1px var(--bad-line);
+}
+
+/* Halaman log masuk & daftar: satu lajur sempit di tengah */
+.auth { max-width: 26rem; margin: 1rem auto 0; }
+@media (min-width: 640px) { .auth { margin-top: 3rem; } }
+.auth .btn { width: 100%; }
+.auth-tukar { margin-top: 1.25rem; text-align: center; font-size: .9rem; color: var(--ink-soft); }
+.auth-tukar a { font-weight: 700; color: var(--pen); }
+.auth-tukar a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.petunjuk { display: block; margin-top: .3rem; font-weight: 400; font-size: .8rem; color: var(--ink-soft); }
+
+/* == 10. BUTANG TUKAR TEMA == (bulan / matahari)
+   Disembunyikan sehingga app.js berjalan (app.js meletakkan data-theme pada <html>). */
+.theme-btn, .btn-kotak {
+  display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .6rem; flex-shrink: 0;
+  color: var(--ink-soft); border: 1px solid var(--line); transition: color .15s, border-color .15s;
+}
+.theme-btn { display: none; }
+[data-theme] .theme-btn { display: grid; }
+.theme-btn:hover, .btn-kotak:hover { color: var(--pen); border-color: var(--pen); }
+.theme-btn .icon, .btn-kotak .icon { width: 1.1rem; height: 1.1rem; }
+.theme-btn .sun { display: none; }
+[data-theme="dark"] .theme-btn .sun { display: block; }
+[data-theme="dark"] .theme-btn .moon { display: none; }
+
+/* == 11. PENGGUNA YANG MAHU KURANG ANIMASI == */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
