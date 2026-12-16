@@ -45,6 +45,7 @@ the security controls is written and explained by hand.
 | Database | MySQL / MariaDB (XAMPP) |
 | Frontend | HTML, CSS (custom properties, grid), vanilla JavaScript |
 | Auth | PHP sessions, `password_hash()` / `password_verify()` |
+| Tests | PHPUnit 9.6 (installed with Composer, dev only) |
 
 ## Security
 
@@ -86,6 +87,21 @@ A fresh install from `database.sql` does not need them.
 | `migrasi/001_kategori.sql` | `applications.kategori` (internship category) |
 | `migrasi/002_jenis_syarikat.sql` | `applications.jenis_syarikat` (company type) |
 
+## Running the tests
+
+The tests cover the parts that do not need a database: form validation (including `javascript:` links,
+impossible dates and fake categories), HTML escaping, date formatting, and checks that the PHP lists stay
+in sync with `database.sql` and `style.css`.
+
+```
+composer install          # once: installs PHPUnit into vendor/
+vendor/bin/phpunit        # run all tests
+```
+
+```
+OK (50 tests, 113 assertions)
+```
+
 ## Project structure
 
 ```
@@ -101,11 +117,15 @@ intern-tracker/
 ├── daftar.php             Register
 ├── logout.php             POST: log out
 ├── auth.php               Session setup, login guard, CSRF helpers
-├── db.php                 PDO connection, status list, e() escaping helper
+├── asas.php               Status / category / company-type lists and the e() escaping helper (no database)
+├── db.php                 PDO connection (loads asas.php)
 ├── nav.php                Shared header and SVG icons
 ├── style.css              All styles (light and dark themes)
 ├── app.js                 Theme toggle, auto-submit, delete confirmation
 ├── database.sql           Database schema (for a fresh install)
+├── tests/                 PHPUnit tests (validation, escaping, formatting, schema checks)
+├── phpunit.xml            PHPUnit settings
+├── composer.json          Dev dependency: PHPUnit
 ├── migrasi/               Upgrade scripts for an existing database
 ├── config.example.php     Template for config.php (config.php is not committed)
 └── docs/screenshots/      Images used in this README
@@ -127,9 +147,10 @@ These are deliberate scope limits for now, not hidden problems:
 
 - **No login rate limiting.** Repeated password guesses are not slowed down or locked out.
 - **No password reset.** There is no email sending in the project.
-- **The status list is defined twice**: as an `ENUM` in `database.sql` and as the `STATUS` constant in `db.php`.
-  Adding a status means changing both.
-- **No automated tests.** Features were checked by hand and with scripted HTTP requests during development.
+- **The status list is defined twice**: as an `ENUM` in `database.sql` and as the `STATUS` constant in
+  `asas.php`. A test fails if the two ever differ, but adding a status still means changing both.
+- **Tests cover pure functions only.** Login, CSRF and ownership checks (IDOR) were tested with scripted
+  HTTP requests during development, but are not yet automated; that needs a separate test database.
 
 ## What I learned
 

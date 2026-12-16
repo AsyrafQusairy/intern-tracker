@@ -1,1 +1,5 @@
 config.php
+# Pakej Composer (dipasang semula dengan: composer install)
+vendor/
+# Cache PHPUnit
+.phpunit.result.cache

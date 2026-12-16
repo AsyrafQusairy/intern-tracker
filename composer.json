@@ -1,0 +1,18 @@
+{
+    "name": "asyrafqusairy/intern-tracker",
+    "description": "Kanban board for tracking internship applications. Plain PHP + MySQL.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.0"
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    }
+}
