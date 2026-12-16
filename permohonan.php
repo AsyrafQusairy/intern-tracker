@@ -80,6 +80,13 @@ function tarikhPendek(string $tarikh): string
     return (int) $h . ' ' . BULAN_PENDEK[(int) $b - 1] . ' ' . $t;
 }
 
+// Bilangan hari dari hari ini ke $tarikh (format Y-m-d). Negatif = sudah lepas.
+function bakiHari(string $tarikh): int
+{
+    $beza = (new DateTimeImmutable('today'))->diff(new DateTimeImmutable($tarikh));
+    return $beza->invert ? -$beza->days : $beza->days;
+}
+
 // "2026-12-02 15:15:00" -> "2 Dis 2026, 3:15 ptg"
 // pg = pagi (sebelum 12 tengah hari), ptg = petang (12 tengah hari hingga 7 malam), mlm = malam.
 function masaPendek(string $masa): string

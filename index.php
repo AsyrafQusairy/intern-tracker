@@ -98,13 +98,6 @@ $papan = array_fill_keys($tapisStatus !== '' ? [$tapisStatus] : STATUS, []);
 foreach ($senarai as $p) {
     $papan[$p['status']][] = $p;
 }
-
-// Bilangan hari dari hari ini ke $tarikh (format Y-m-d). Negatif = sudah lepas.
-function bakiHari(string $tarikh): int
-{
-    $beza = (new DateTimeImmutable('today'))->diff(new DateTimeImmutable($tarikh));
-    return $beza->invert ? -$beza->days : $beza->days;
-}
 ?>
 <!DOCTYPE html>
 <html lang="ms">

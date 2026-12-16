@@ -24,6 +24,10 @@ the security controls is written and explained by hand.
 - **Company type** (MNC, GLC, large local company, SME, startup, government agency, other), shown as a small badge on each card.
 - **Search and filter** by company or role, by status, by category (including "no category"), and by company type.
 - **Summary cards**: total applications, how many were sent, how many need action now, and the interview rate.
+- **Dashboard** with charts: how many applications reached each stage (from the status history, so an
+  interview that later ended in a rejection still counts), applications by category and by company type,
+  applications sent per week, and the closest deadlines. Charts are plain HTML and CSS with a table view
+  for each, and one bar colour that was checked for colour-blind readers.
 - **Accounts.** Register, log in and log out; each user sees only their own applications.
 - **Light and dark mode**, saved in the browser. The layout is responsive down to phone width.
 - **Works without JavaScript.** JS only adds conveniences (auto-submit on status change, the theme
@@ -91,12 +95,12 @@ A fresh install from `database.sql` does not need them.
 
 ## Running the tests
 
-There are two test suites (93 tests in total):
+There are two test suites (99 tests in total):
 
 | Suite | What it checks | Needs |
 |---|---|---|
 | **Unit** (50) | Form validation (`javascript:` links, impossible dates, fake categories), HTML escaping, date formatting, and that the PHP lists stay in sync with `database.sql` and `style.css` | Nothing |
-| **Integrasi** (43) | The real app over HTTP: login and registration, login rate limiting (including expiry, simulated by moving stored timestamps back), session ID change on login, cookie flags, CSRF on every POST form, IDOR (user B cannot view, edit, change or delete user A's data), status history, cascade delete, POST-only actions | MySQL and `config.php` |
+| **Integrasi** (49) | The real app over HTTP: login and registration, dashboard counts (only the user's own data), login rate limiting (including expiry, simulated by moving stored timestamps back), session ID change on login, cookie flags, CSRF on every POST form, IDOR (user B cannot view, edit, change or delete user A's data), status history, cascade delete, POST-only actions | MySQL and `config.php` |
 
 ```
 composer install                          # once: installs PHPUnit into vendor/
@@ -105,7 +109,7 @@ vendor/bin/phpunit --testsuite Unit       # fast, no database
 ```
 
 ```
-OK (93 tests, 394 assertions)
+OK (99 tests, 448 assertions)
 ```
 
 The integration suite starts a temporary PHP server on `127.0.0.1:8099` and uses a **separate database,
@@ -126,6 +130,7 @@ the Actions tab.
 ```
 intern-tracker/
 ├── index.php              Kanban board, search/filter and summary cards
+├── dashboard.php          Charts: stages reached, by category, by company type, per week, closest deadlines
 ├── tambah.php             Add application form (insert + first history row, in one transaction)
 ├── edit.php               Edit an application (update + history row if the status changed) and its status timeline
 ├── permohonan.php         Shared helpers: read and validate application input, date and status formatting

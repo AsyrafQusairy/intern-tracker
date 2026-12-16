@@ -39,6 +39,7 @@
   --st-interview: #6b3fc4;
   --st-offer: #1f8a5b;
   --st-reject: #c0394b;
+  --carta: #6b3fc4;           /* warna bar carta (disemak: lulus validator palet) */
 
   --warn-ink: #7a4f00; --warn-bg: #fff4dc; --warn-line: rgb(200 140 20 / .35);
   --bad-ink: #a32a3b;  --bad-bg: #fde9ec;  --bad-line: rgb(192 57 75 / .3);
@@ -67,6 +68,7 @@
   --st-interview: #b69cf5;
   --st-offer: #5fd3a0;
   --st-reject: #ff8597;
+  --carta: #9b7aeb;
 
   --warn-ink: #f3cd85; --warn-bg: rgb(240 180 70 / .12); --warn-line: rgb(240 180 70 / .3);
   --bad-ink: #ff9aa9;  --bad-bg: rgb(255 133 151 / .12); --bad-line: rgb(255 133 151 / .3);
@@ -441,6 +443,89 @@ input, select { font: inherit; color: inherit; }
 @keyframes apung  { 0%, 100% { transform: translateY(0); }  50% { transform: translateY(-12px); } }
 @keyframes bayang { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.85); opacity: .6; } }
 @keyframes pusing { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+
+/* == 10c. DASHBOARD ==
+   Carta dilukis dengan HTML + CSS sahaja. Lebar/tinggi bar diset oleh PHP (style="width: 40%").
+   Satu warna untuk semua bar (--carta): nama di sebelah bar sudah memberitahu apa bar itu.
+   Warna status TIDAK digunakan untuk membezakan bar kerana biru (Dah apply) dan ungu (Interview)
+   sukar dibezakan oleh orang buta warna (disemak dengan validator palet). */
+.nav-pautan {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .8rem; border-radius: .6rem;
+  font-weight: 700; font-size: .9rem; color: var(--ink-soft); border: 1px solid var(--line);
+  transition: color .15s, border-color .15s;
+}
+.nav-pautan:hover, .nav-pautan[aria-current="page"] { color: var(--pen); border-color: var(--pen); }
+
+.dash-kosong { display: grid; justify-items: start; gap: 1rem; max-width: 36rem; }
+.dash-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .carta.lebar { grid-column: 1 / -1; }
+}
+.carta h2 { font-family: var(--font-tajuk); font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
+.carta-nota { margin-top: .2rem; font-size: .85rem; color: var(--ink-soft); }
+.carta-kosong { margin-top: 1rem; font-size: .9rem; color: var(--ink-soft); }
+
+/* Bar mendatar: [nama] [bar + nilai di hujung] */
+.bar-senarai { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: .55rem; }
+.bar-baris {
+  position: relative; display: grid; align-items: center; gap: .75rem;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  padding: .2rem .35rem; margin: 0 -.35rem; border-radius: .45rem;   /* kawasan hover lebih besar daripada bar */
+}
+.corong .bar-baris { grid-template-columns: minmax(8rem, 10rem) minmax(0, 1fr); }
+.bar-baris:hover, .bar-baris:focus-visible { background: var(--pen-soft); outline: none; }
+.bar-nama { display: flex; align-items: center; gap: .45rem; min-width: 0; font-size: .875rem; overflow-wrap: anywhere; }
+.bar-nama.kosong { color: var(--ink-soft); }
+.bar-trek { display: flex; align-items: center; gap: .5rem; min-width: 0; padding-right: 2.25rem; border-left: 1px solid var(--line); }   /* padding = ruang nombor di hujung bar terpanjang */
+.bar-isi { height: 14px; border-radius: 0 4px 4px 0; background: var(--carta); flex-shrink: 0; }
+.bar-nilai { font-size: .85rem; font-weight: 700; color: var(--ink); }
+.bar-pct { margin-left: auto; font-size: .8rem; color: var(--ink-soft); }
+
+/* Lajur menegak (mingguan) */
+.minggu-carta {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 2px;
+  margin-top: 1.25rem;
+}
+.minggu-item { position: relative; display: grid; gap: .4rem; padding-top: .25rem; border-radius: .35rem; }
+.minggu-item:hover, .minggu-item:focus-visible { background: var(--pen-soft); outline: none; }
+.minggu-ruang {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  height: 9rem; padding-top: 1.3rem; border-bottom: 1px solid var(--line);   /* padding = ruang untuk label nilai */
+}
+.minggu-isi { position: relative; width: min(24px, 70%); border-radius: 4px 4px 0 0; background: var(--carta); }
+/* Label nilai terapung di atas bar: tidak mengambil ruang, jadi tinggi bar tetap tepat */
+.minggu-nilai { position: absolute; bottom: calc(100% + .2rem); left: 50%; transform: translateX(-50%); font-size: .8rem; font-weight: 700; }
+.minggu-label { min-height: 1.1rem; font-size: .72rem; color: var(--ink-soft); text-align: center; white-space: nowrap; }
+
+/* Tooltip: muncul bila tetikus di atas, atau bila dipilih dengan papan kekunci (Tab) */
+[data-tip]:hover::after, [data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 6px);
+  transform: translateX(-50%); width: max-content; max-width: 16rem; padding: .35rem .6rem; border-radius: .4rem;
+  font-size: .8rem; font-weight: 600; line-height: 1.35; color: var(--card); background: var(--ink);
+  pointer-events: none;
+}
+
+/* Jadual: cara lain membaca nilai yang sama (untuk pembaca skrin, atau bila mahu nombor tepat) */
+.jadual-data { margin-top: 1rem; font-size: .85rem; }
+.jadual-data summary { cursor: pointer; font-weight: 600; color: var(--pen); width: max-content; }
+.jadual-data table { width: 100%; margin-top: .6rem; border-collapse: collapse; }
+.jadual-data th, .jadual-data td { padding: .35rem .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+.jadual-data th { font-weight: 700; color: var(--ink-soft); }
+.jadual-data .num { text-align: right; }
+
+/* Senarai tarikh tutup */
+.tutup-senarai { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem; }
+@media (min-width: 900px) { .tutup-senarai { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; } }
+.tutup-senarai li {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .55rem 0; border-bottom: 1px solid var(--line);
+}
+.tutup-nama { display: grid; min-width: 0; }
+.tutup-nama strong { font-weight: 700; overflow-wrap: anywhere; }
+.tutup-nama span { font-size: .82rem; color: var(--ink-soft); }
+.tutup-nama:hover strong { color: var(--pen); }
+.tutup-senarai .cip { flex-shrink: 0; }
 
 /* == 11. PENGGUNA YANG MAHU KURANG ANIMASI == */
 @media (prefers-reduced-motion: reduce) {

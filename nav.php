@@ -11,6 +11,7 @@ const IKON = [
     'padam'    =>'M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3',
     'luar'     =>'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
     'bulan'    => 'M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z',
+    'carta'    => 'M5 20v-8M12 20V5M19 20v-5M3 20h18',
     'edit'     => 'M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4zM13 7l4 4',
     'keluar'   => 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10',
     'matahari' => 'M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zM12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6',
@@ -35,6 +36,10 @@ $sudahLogin = !empty($_SESSION['user_id']);
     </a>
 
     <div class="topbar-aksi">
+      <?php if ($sudahLogin): ?>
+        <!-- aria-current: pembaca skrin tahu ini halaman yang sedang dibuka -->
+        <a class="nav-pautan" href="dashboard.php"<?= $halamanSemasa === 'dashboard.php' ? ' aria-current="page"' : '' ?>><?= ikon('carta', 'icon icon-sm') ?><span class="btn-label">Dashboard</span></a>
+      <?php endif; ?>
       <?php if ($sudahLogin && $halamanSemasa !== 'tambah.php'): ?>
         <a class="btn" href="tambah.php"><?= ikon('tambah', 'icon icon-sm') ?><span class="btn-label">Tambah</span></a>
       <?php endif; ?>
