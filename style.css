@@ -340,6 +340,26 @@ input, select { font: inherit; color: inherit; }
 .auth-tukar a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .petunjuk { display: block; margin-top: .3rem; font-weight: 400; font-size: .8rem; color: var(--ink-soft); }
 
+/* Halaman edit: borang + sejarah status sebelah-menyebelah pada skrin lebar */
+.edit-grid { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 1000px) { .edit-grid { grid-template-columns: minmax(0, 36rem) minmax(0, 24rem); } }
+
+/* Garis masa sejarah status. Warna titik datang dari kelas s-* pada setiap <li> (--c). */
+.sejarah h2 { font-family: var(--font-tajuk); font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
+.sejarah-kosong { margin-top: .75rem; font-size: .9rem; color: var(--ink-soft); }
+.garis-masa { list-style: none; margin: 1rem 0 0; padding: 0; }
+.garis-masa li { position: relative; padding: 0 0 1.1rem 1.4rem; }
+.garis-masa li:last-child { padding-bottom: 0; }
+.garis-masa .titik { position: absolute; left: 0; top: .45rem; }
+/* Garis menegak yang menyambung titik-titik (kecuali selepas yang terakhir) */
+.garis-masa li:not(:last-child)::before {
+  content: ""; position: absolute; left: calc(.3rem - 1px); top: 1.25rem; bottom: .15rem;
+  width: 2px; border-radius: 2px; background: var(--line);
+}
+.garis-masa-teks { font-size: .925rem; }
+.garis-masa-teks strong { color: var(--c); }
+.garis-masa-masa { display: block; margin-top: .1rem; font-size: .8rem; color: var(--ink-soft); }
+
 /* == 10. BUTANG TUKAR TEMA == (bulan / matahari)
    Disembunyikan sehingga app.js berjalan (app.js meletakkan data-theme pada <html>). */
 .theme-btn, .btn-kotak {

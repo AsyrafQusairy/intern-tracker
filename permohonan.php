@@ -68,3 +68,30 @@ function validasi_permohonan(array $data): array
     }
     return $ralat;
 }
+
+// ---- Paparan tarikh (dikongsi oleh index.php dan edit.php) ----
+
+const BULAN_PENDEK = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+
+// "2026-12-09" -> "9 Dis 2026"
+function tarikhPendek(string $tarikh): string
+{
+    [$t, $b, $h] = explode('-', substr($tarikh, 0, 10));
+    return (int) $h . ' ' . BULAN_PENDEK[(int) $b - 1] . ' ' . $t;
+}
+
+// "2026-12-02 15:15:00" -> "2 Dis 2026, 3:15 ptg"
+// pg = pagi (sebelum 12 tengah hari), ptg = petang (12 tengah hari hingga 7 malam), mlm = malam.
+function masaPendek(string $masa): string
+{
+    $d = new DateTimeImmutable($masa);
+    $jam = (int) $d->format('G');
+    $bahagian = $jam < 12 ? 'pg' : ($jam < 19 ? 'ptg' : 'mlm');
+    return tarikhPendek($d->format('Y-m-d')) . ', ' . $d->format('g:i') . ' ' . $bahagian;
+}
+
+// "Belum apply" -> "s-belum-apply": kelas CSS yang memberi warna status (lihat style.css).
+function kelasStatus(string $status): string
+{
+    return 's-' . strtolower(str_replace(' ', '-', $status));
+}

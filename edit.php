@@ -90,6 +90,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+
+// 4. Sejarah status, terbaru di atas.
+// JOIN + "a.user_id = ?" ialah lapisan perlindungan kedua: walaupun pemilikan sudah
+// disemak di langkah 2, query ini sendiri juga tidak akan memulangkan sejarah orang lain.
+// h.id DESC memecah seri bila dua perubahan berlaku dalam saat yang sama.
+$stmt = $pdo->prepare(
+    'SELECT h.status_lama, h.status_baru, h.tarikh
+     FROM status_history h
+     JOIN applications a ON a.id = h.application_id
+     WHERE h.application_id = ? AND a.user_id = ?
+     ORDER BY h.tarikh DESC, h.id DESC'
+);
+$stmt->execute([$id, $userId]);
+$sejarah = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="ms">
@@ -112,10 +126,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <p><?= e($asal['syarikat']) ?></p>
   </header>
 
-  <?php
-    $butang = 'Simpan perubahan';
-    require __DIR__ . '/borang_permohonan.php';
-  ?>
+  <!-- Skrin lebar: borang di kiri, sejarah di kanan. Telefon: sejarah di bawah borang. -->
+  <div class="edit-grid">
+    <?php
+      $butang = 'Simpan perubahan';
+      require __DIR__ . '/borang_permohonan.php';
+    ?>
+
+    <section class="card pad sejarah" aria-labelledby="tajuk-sejarah">
+      <h2 id="tajuk-sejarah">Sejarah status</h2>
+      <?php if (!$sejarah): ?>
+        <p class="sejarah-kosong">Tiada sejarah lagi.</p>
+      <?php else: ?>
+        <ol class="garis-masa">
+          <?php foreach ($sejarah as $h): ?>
+            <li class="<?= e(kelasStatus($h['status_baru'])) ?>">
+              <span class="titik" aria-hidden="true"></span>
+              <p class="garis-masa-teks">
+                <?php if ($h['status_lama'] === null): ?>
+                  Ditambah sebagai <strong><?= e($h['status_baru']) ?></strong>
+                <?php else: ?>
+                  <?= e($h['status_lama']) ?> <span aria-label="kepada">→</span> <strong><?= e($h['status_baru']) ?></strong>
+                <?php endif; ?>
+              </p>
+              <time class="garis-masa-masa num" datetime="<?= e(str_replace(' ', 'T', $h['tarikh'])) ?>"><?= e(masaPendek($h['tarikh'])) ?></time>
+            </li>
+          <?php endforeach; ?>
+        </ol>
+      <?php endif; ?>
+    </section>
+  </div>
 </main>
 </body>
 </html>

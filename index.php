@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/auth.php';
+require __DIR__ . '/permohonan.php';
 $userId = wajib_login();
 
 // ---- Tapisan dari URL (GET), contoh: index.php?q=data&status=Interview ----
@@ -103,14 +104,6 @@ function bakiHari(string $tarikh): int
 {
     $beza = (new DateTimeImmutable('today'))->diff(new DateTimeImmutable($tarikh));
     return $beza->invert ? -$beza->days : $beza->days;
-}
-
-// "2026-12-09" -> "9 Dis 2026"
-function tarikhPendek(string $tarikh): string
-{
-    $bulan = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-    [$t, $b, $h] = explode('-', $tarikh);
-    return (int) $h . ' ' . $bulan[(int) $b - 1] . ' ' . $t;
 }
 ?>
 <!DOCTYPE html>
@@ -227,7 +220,7 @@ function tarikhPendek(string $tarikh): string
     <?php foreach ($papan as $status => $kad): ?>
       <?php
         // "Dah apply" -> "s-dah-apply": kelas yang memilih warna lajur dalam CSS.
-        $kelasStatus = 's-' . strtolower(str_replace(' ', '-', $status));
+        $kelasStatus = kelasStatus($status);
       ?>
       <section class="lajur <?= e($kelasStatus) ?>" aria-labelledby="<?= e($kelasStatus) ?>">
         <header class="lajur-kepala">

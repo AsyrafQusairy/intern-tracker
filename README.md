@@ -18,6 +18,7 @@ the security controls is written and explained by hand.
   reminder 7 days after you apply.
 - **Edit an application** (company, role, link, dates, status). A status change made here is written to
   `status_history` as well.
+- **Status history timeline** on the edit page: every status change with its date and time, newest first.
 - **Internship categories** (Software Engineering, Data Analytics, Data Science / AI, Cybersecurity, and more).
   Inside each status column, cards are grouped by category in a fixed order, newest first within a category.
 - **Company type** (GLC, MNC, SME, Startup, Government / agency, Other), shown as a small badge on each card.
@@ -91,8 +92,8 @@ A fresh install from `database.sql` does not need them.
 intern-tracker/
 ├── index.php              Kanban board, search/filter and summary cards
 ├── tambah.php             Add application form (insert + first history row, in one transaction)
-├── edit.php               Edit an application (update + history row if the status changed)
-├── permohonan.php         Shared form helpers: read and validate application input
+├── edit.php               Edit an application (update + history row if the status changed) and its status timeline
+├── permohonan.php         Shared helpers: read and validate application input, date and status formatting
 ├── borang_permohonan.php  Shared form HTML used by tambah.php and edit.php
 ├── kemaskini_status.php   POST: change status, write status_history
 ├── padam.php              POST: delete an application (history is removed by ON DELETE CASCADE)
@@ -128,7 +129,6 @@ These are deliberate scope limits for now, not hidden problems:
 - **No password reset.** There is no email sending in the project.
 - **The status list is defined twice**: as an `ENUM` in `database.sql` and as the `STATUS` constant in `db.php`.
   Adding a status means changing both.
-- **Status history is recorded but not shown yet.** A per-application timeline would be the natural next feature.
 - **No automated tests.** Features were checked by hand and with scripted HTTP requests during development.
 
 ## What I learned
