@@ -1,0 +1,8 @@
+# Semua fail teks guna LF, dalam repo DAN dalam folder kerja,
+# tanpa mengira tetapan core.autocrlf di komputer masing-masing.
+* text=auto eol=lf
+
+# Fail binari: jangan sesekali ubah.
+*.png binary
+*.jpg binary
+*.ico binary
