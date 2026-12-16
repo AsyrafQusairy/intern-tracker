@@ -6,13 +6,13 @@ final class DataTest extends IntegrasiTestCase
     {
         $p = $this->penggunaBaharu('ali@contoh.com');
         $id = $this->tambahPermohonan($p, [
-            'syarikat' => 'Kopi Data Sdn Bhd', 'jenis_syarikat' => 'SME', 'kategori' => 'Data Analytics',
+            'syarikat' => 'Kopi Data Sdn Bhd', 'jenis_syarikat' => 'PKS / SME', 'kategori' => 'Data Analytics',
             'link' => '', 'status' => 'Belum apply',
         ]);
 
         $a = $this->satuBaris('SELECT * FROM applications WHERE id = ?', [$id]);
         $this->assertSame('Kopi Data Sdn Bhd', $a['syarikat']);
-        $this->assertSame('SME', $a['jenis_syarikat']);
+        $this->assertSame('PKS / SME', $a['jenis_syarikat']);
         $this->assertSame('Data Analytics', $a['kategori']);
         $this->assertNull($a['link'], 'medan kosong disimpan sebagai NULL');
 

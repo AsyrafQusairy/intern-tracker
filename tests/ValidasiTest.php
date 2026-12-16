@@ -12,7 +12,7 @@ final class ValidasiTest extends TestCase
     {
         return array_merge(permohonan_kosong(), [
             'syarikat'       => 'Kopi Data Sdn Bhd',
-            'jenis_syarikat' => 'SME',
+            'jenis_syarikat' => 'PKS / SME',
             'trek'           => 'Data Analyst',
             'kategori'       => 'Data Analytics',
             'link'           => 'https://example.com/jawatan',

@@ -22,7 +22,7 @@ const KATEGORI = [
 
 // Jenis syarikat (tempat intern). Sama seperti KATEGORI: senarai hanya di sini,
 // lajur database ialah VARCHAR biasa. Setiap nilai mesti tidak melebihi 30 aksara.
-const JENIS_SYARIKAT = ['GLC', 'MNC', 'SME', 'Startup', 'Kerajaan / Agensi', 'Lain-lain'];
+const JENIS_SYARIKAT = ['MNC', 'GLC', 'Syarikat tempatan besar', 'PKS / SME', 'Startup', 'Agensi kerajaan', 'Lain-lain'];
 
 // Tukar aksara khas supaya teks pengguna tidak dibaca sebagai HTML (elak XSS).
 function e(?string $teks): string

@@ -21,7 +21,7 @@ the security controls is written and explained by hand.
 - **Status history timeline** on the edit page: every status change with its date and time, newest first.
 - **Internship categories** (Software Engineering, Data Analytics, Data Science / AI, Cybersecurity, and more).
   Inside each status column, cards are grouped by category in a fixed order, newest first within a category.
-- **Company type** (GLC, MNC, SME, Startup, Government / agency, Other), shown as a small badge on each card.
+- **Company type** (MNC, GLC, large local company, SME, startup, government agency, other), shown as a small badge on each card.
 - **Search and filter** by company or role, by status, by category (including "no category"), and by company type.
 - **Summary cards**: total applications, how many were sent, how many need action now, and the interview rate.
 - **Accounts.** Register, log in and log out; each user sees only their own applications.
