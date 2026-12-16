@@ -1,5 +1,7 @@
 # Intern Tracker
 
+[![Tests](https://github.com/AsyrafQusairy/intern-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/AsyrafQusairy/intern-tracker/actions/workflows/tests.yml)
+
 A small web app for tracking internship applications on a Kanban board, from "not applied yet" to "offer".
 Built with plain PHP and MySQL, without a framework, so every part of the request cycle, the SQL and
 the security controls is written and explained by hand.
@@ -101,6 +103,9 @@ vendor/bin/phpunit        # run all tests
 ```
 OK (50 tests, 113 assertions)
 ```
+
+The same tests run automatically on GitHub Actions for PHP 8.0, 8.1, 8.2 and 8.3 on every push
+(see `.github/workflows/tests.yml`).
 
 ## Project structure
 

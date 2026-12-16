@@ -1,0 +1,32 @@
+# Jalankan ujian PHPUnit secara automatik setiap kali kod di-push atau pull request dibuka.
+# Hasilnya (✅ / ❌) dipaparkan di sebelah setiap commit di GitHub.
+name: Tests
+
+on: [push, pull_request]
+
+# Workflow ini hanya perlu MEMBACA kod. Tiada kebenaran untuk mengubah repo.
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false          # teruskan versi lain walaupun satu gagal, supaya nampak semua hasil
+      matrix:
+        php: ['8.0', '8.1', '8.2', '8.3']   # 8.0 = versi XAMPP; yang lain = versi lebih baharu
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: Pasang pakej (PHPUnit)
+        run: composer install --no-progress --no-interaction
+
+      - name: Jalankan ujian
+        run: vendor/bin/phpunit
